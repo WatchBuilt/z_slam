@@ -1,0 +1,42 @@
+# cam_model: Pinhole
+# cam_width: 1280
+# cam_height: 720
+# cam_fx: 734.794816310
+# cam_fy: 732.293245116
+# cam_cx: 656.274148959
+# cam_cy: 392.242448731
+# cam_d0: 0.01825793
+# cam_d1: -0.03996119
+# cam_d2: 0.00062108
+# cam_d3: 0.00133112
+
+# Scaled parameters (640x360)
+cam_model: "Pinhole"
+cam_width: 640
+cam_height: 360
+cam_fx: 367.397408155  # Original fx * scale
+cam_fy: 366.146622558  # Original fy * scale
+cam_cx: 328.137074480  # Original cx * scale
+cam_cy: 196.121224366  # Original cy * scale
+
+# Distortion coefficients remain the same
+cam_d0: 0.01825793
+cam_d1: -0.03996119
+cam_d2: 0.00062108
+cam_d3: 0.00133112
+
+
+# New camera:
+# cam_model: "Pinhole"
+# cam_width: 1920
+# cam_height: 1200
+# cam_fx: 1180.3821498386294
+# cam_fy: 1179.4062934201593
+# cam_cx: 982.4498597739035
+# cam_cy: 590.1822909961779
+
+# # Distortion coefficients remain the same
+# cam_d0: -0.22923196182439243
+# cam_d1:  0.07656256610932075
+# cam_d2: -0.0002572573153981594
+# cam_d3: -0.0001346416614337024
