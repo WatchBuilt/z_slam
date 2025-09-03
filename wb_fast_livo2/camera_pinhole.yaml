@@ -11,34 +11,34 @@
 # cam_d3: 0.00133112
 
 # Scaled parameters (640x360) - COMMENTED OUT
-# cam_model: "Pinhole"
-# cam_width: 640
-# cam_height: 360
-# cam_fx: 367.397408155  # Original fx * scale
-# cam_fy: 366.146622558  # Original fy * scale
-# cam_cx: 328.137074480  # Original cx * scale
-# cam_cy: 196.121224366  # Original cy * scale
+cam_model: "Pinhole"
+cam_width: 640
+cam_height: 360
+cam_fx: 367.397408155  # Original fx * scale
+cam_fy: 366.146622558  # Original fy * scale
+cam_cx: 328.137074480  # Original cx * scale
+cam_cy: 196.121224366  # Original cy * scale
 
-# Distortion coefficients remain the same
-# cam_d0: 0.01825793
-# cam_d1: -0.03996119
-# cam_d2: 0.00062108
-# cam_d3: 0.00133112
+Distortion coefficients remain the same
+cam_d0: 0.01825793
+cam_d1: -0.03996119
+cam_d2: 0.00062108
+cam_d3: 0.00133112
 
 # ACTUAL camera parameters for 1920x1200 images (from bag analysis)
-cam_model: "Pinhole"
-cam_width: 1920
-cam_height: 1200
-cam_fx: 1180.382150    # From camera_info message
-cam_fy: 1179.406293    # From camera_info message  
-cam_cx: 982.449860     # From camera_info message
-cam_cy: 590.182291     # From camera_info message
+# cam_model: "Pinhole"
+# cam_width: 1920
+# cam_height: 1200
+# cam_fx: 1180.382150    # From camera_info message
+# cam_fy: 1179.406293    # From camera_info message  
+# cam_cx: 982.449860     # From camera_info message
+# cam_cy: 590.182291     # From camera_info message
 
-# Distortion coefficients (from bag analysis)
-cam_d0: -0.22923196182439243
-cam_d1: 0.07656256610932075
-cam_d2: -0.0002572573153981594
-cam_d3: -0.0001346416614337024
+# # Distortion coefficients (from bag analysis)
+# cam_d0: -0.22923196182439243
+# cam_d1: 0.07656256610932075
+# cam_d2: -0.0002572573153981594
+# cam_d3: -0.0001346416614337024
 
 
 # New camera:

@@ -30,7 +30,7 @@ export ROSCONSOLE_STDOUT_LINE_BUFFERED=1
 export ROSCONSOLE_MIN_SEVERITY=DEBUG
 
 # Directories
-FAST_LIVO_DIR="/opt/fastlivo/src/FAST-LIVO2"
+FAST_LIVO_DIR="/root/catkin_ws/src/FAST-LIVO2"
 PCD_DIR="${FAST_LIVO_DIR}/Log/PCD"
 PYTHON_CMD="python"
 CONVERTER_SCRIPT="/root/ros2_to_ros1_converter.py"
