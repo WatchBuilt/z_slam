@@ -1,0 +1,14 @@
+# Camera parameters for 1920x1200 images (from bag analysis)
+cam_model: "Pinhole"
+cam_width: 1920
+cam_height: 1200
+cam_fx: 1180.382150    # From camera_info message
+cam_fy: 1179.406293    # From camera_info message  
+cam_cx: 982.449860     # From camera_info message
+cam_cy: 590.182291     # From camera_info message
+
+# Distortion coefficients (from commented section in original file)
+cam_d0: -0.22923196182439243
+cam_d1: 0.07656256610932075
+cam_d2: -0.0002572573153981594
+cam_d3: -0.0001346416614337024

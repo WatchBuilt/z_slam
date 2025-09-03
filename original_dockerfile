@@ -1,0 +1,171 @@
+FROM osrf/ros:noetic-desktop-focal
+
+# This Dockerfile builds FAST-LIVO2 with ROS1 Noetic on Ubuntu 20.04
+# With automatic ROS2/ROS1 bag detection, conversion, and processing
+# Plus S3 support for input and output paths
+
+# Set environment variables
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_DISTRO=noetic
+ENV CATKIN_WS=/root/catkin_ws
+# Add Sophus to include paths
+ENV CPLUS_INCLUDE_PATH=/usr/include/sophus:/usr/local/include/sophus:$CPLUS_INCLUDE_PATH
+ENV C_INCLUDE_PATH=/usr/include/sophus:/usr/local/include/sophus:$C_INCLUDE_PATH
+# Set output location for PCD files
+ENV PCD_OUTPUT_DIR=/root/output
+
+# Install basic dependencies
+RUN apt-get update && apt-get install -y \
+  build-essential \
+  git \
+  cmake \
+  libeigen3-dev \
+  libpcl-dev \
+  libopencv-dev \
+  python3-catkin-tools \
+  python3-osrf-pycommon \
+  libgoogle-glog-dev \
+  libsuitesparse-dev \
+  libgtest-dev \
+  ros-${ROS_DISTRO}-pcl-ros \
+  libusb-1.0-0-dev \
+  file \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install dependencies for pyenv and Python build
+RUN apt-get update && apt-get install -y \
+  make \
+  build-essential \
+  libssl-dev \
+  zlib1g-dev \
+  libbz2-dev \
+  libreadline-dev \
+  libsqlite3-dev \
+  wget \
+  curl \
+  llvm \
+  libncurses5-dev \
+  libncursesw5-dev \
+  xz-utils \
+  tk-dev \
+  libffi-dev \
+  liblzma-dev \
+  python3-openssl \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install pyenv
+RUN curl https://pyenv.run | bash
+
+# Add pyenv to PATH and initialize
+ENV PYENV_ROOT="/root/.pyenv"
+ENV PATH="$PYENV_ROOT/bin:$PATH"
+RUN echo 'eval "$(pyenv init --path)"' >> /root/.bashrc && \
+  echo 'eval "$(pyenv init -)"' >> /root/.bashrc
+
+# Install Python 3.12.3 with pyenv
+RUN pyenv install 3.12.3 && \
+  pyenv global 3.12.3
+
+# Install rosbags, AWS SDK, Open3D and other Python dependencies
+RUN $PYENV_ROOT/shims/pip install --no-cache-dir --upgrade pip && \
+  $PYENV_ROOT/shims/pip install --no-cache-dir rosbags mcap-ros2-support boto3 numpy tqdm open3d requests
+
+# Create catkin workspace
+RUN mkdir -p $CATKIN_WS/src
+WORKDIR $CATKIN_WS
+
+# Install Sophus (non-templated/double-only version)
+# Fix the compilation error by applying a patch to the so2.cpp file
+# And properly ensure it's installed correctly
+RUN cd /root && \
+  git clone https://github.com/strasdat/Sophus.git && \
+  cd Sophus && \
+  git checkout a621ff && \
+  sed -i 's/unit_complex_.real() = 1.;/unit_complex_ = std::complex<double>(1., 0.);/' sophus/so2.cpp && \
+  sed -i 's/unit_complex_.imag() = 0.;//' sophus/so2.cpp && \
+  mkdir build && cd build && \
+  cmake .. && \
+  make -j$(nproc) && \
+  make install && \
+  # Copy Sophus headers to system include path to make them visible
+  mkdir -p /usr/include/sophus && \
+  cp -r /usr/local/include/sophus/* /usr/include/sophus/ && \
+  # Create a symlink for libSophus.so
+  ln -sf /usr/local/lib/libSophus.so /usr/lib/libSophus.so
+
+# Clone Vikit into catkin workspace
+# Update vikit_common CMakeLists.txt to properly use the non-templated Sophus
+RUN cd $CATKIN_WS/src && \
+  git clone https://github.com/xuankuzcr/rpg_vikit.git && \
+  cd rpg_vikit/vikit_common
+
+# Install Livox-SDK2
+RUN cd /root && \
+  git clone https://github.com/Livox-SDK/Livox-SDK2.git && \
+  cd Livox-SDK2 && \
+  mkdir build && cd build && \
+  cmake .. && make -j$(nproc) && \
+  make install
+
+# Install Livox ROS Driver 2
+RUN mkdir -p $CATKIN_WS/src && \
+  cd $CATKIN_WS/src && \
+  git clone https://github.com/Livox-SDK/livox_ros_driver2.git && \
+  cd livox_ros_driver2 && \
+  . /opt/ros/$ROS_DISTRO/setup.sh && \
+  ./build.sh ROS1
+
+# Also install original Livox ROS Driver for compatibility
+RUN cd $CATKIN_WS/src && \
+  git clone https://github.com/Livox-SDK/livox_ros_driver.git
+
+# Clone FAST-LIVO2
+# Apply necessary patches to fix compilation issues
+RUN cd $CATKIN_WS/src && \
+  git clone https://github.com/hku-mars/FAST-LIVO2.git -b main && \
+  cd FAST-LIVO2
+
+COPY camera_pinhole.yaml $CATKIN_WS/src/FAST-LIVO2/config/
+COPY mid360.yaml $CATKIN_WS/src/FAST-LIVO2/config/
+COPY mapping_mid360.launch $CATKIN_WS/src/FAST-LIVO2/launch/
+
+# Create output directory for PCD files
+RUN mkdir -p $PCD_OUTPUT_DIR
+
+# Build the workspace
+# Use a different approach to ensure Sophus is found
+RUN cd $CATKIN_WS && \
+  . /opt/ros/$ROS_DISTRO/setup.sh && \
+  # First build the drivers
+  catkin_make --pkg livox_ros_driver2 && \
+  catkin_make --pkg livox_ros_driver && \
+  . $CATKIN_WS/devel/setup.sh && \
+  # Export and verify Sophus paths
+  echo "/usr/include/sophus" > /tmp/sophus_path && \
+  echo "/usr/local/include/sophus" >> /tmp/sophus_path && \
+  cat /tmp/sophus_path && \
+  ls -la /usr/include/sophus/ && \
+  ls -la /usr/local/include/sophus/ && \
+  # Build the rest with explicit include directory
+  CXXFLAGS="-I/usr/include/sophus -I/usr/local/include/sophus" catkin_make
+
+# Setup environment
+RUN echo "source /opt/ros/$ROS_DISTRO/setup.bash" >> /root/.bashrc && \
+  echo "source $CATKIN_WS/devel/setup.bash" >> /root/.bashrc
+
+# Copy the scripts
+COPY ros2_to_ros1_converter.py /root/ros2_to_ros1_converter.py
+COPY process_bag.sh /root/process_bag.sh
+COPY bag_processor.py /root/bag_processor.py
+COPY entrypoint.sh /entrypoint.sh
+
+# Make scripts executable
+RUN chmod +x /root/ros2_to_ros1_converter.py && \
+  chmod +x /root/process_bag.sh && \
+  chmod +x /root/bag_processor.py && \
+  chmod +x /entrypoint.sh
+
+# Set the working directory
+WORKDIR $CATKIN_WS
+
+ENTRYPOINT ["/entrypoint.sh"]

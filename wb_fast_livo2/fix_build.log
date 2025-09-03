@@ -1,0 +1,70 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.fix
+#1 transferring dockerfile:
+#1 transferring dockerfile: 1.24kB done
+#1 DONE 0.2s
+
+#2 [internal] load metadata for docker.io/library/wb-fast-livo2:fixed
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 2B done
+#3 DONE 0.2s
+
+#4 [1/6] FROM docker.io/library/wb-fast-livo2:fixed
+#4 DONE 2.2s
+
+#5 [2/6] RUN apt-get update && apt-get install -y --no-install-recommends     build-essential cmake     ros-noetic-catkin     && rm -rf /var/lib/apt/lists/*
+#5 0.715 Get:1 http://snapshots.ros.org/noetic/final/ubuntu focal InRelease [13.8 kB]
+#5 0.795 Get:2 http://archive.ubuntu.com/ubuntu focal InRelease [265 kB]
+#5 0.813 Get:3 http://security.ubuntu.com/ubuntu focal-security InRelease [128 kB]
+#5 0.873 Get:4 http://snapshots.ros.org/noetic/final/ubuntu focal/main amd64 Packages [1054 kB]
+#5 1.208 Get:5 http://archive.ubuntu.com/ubuntu focal-updates InRelease [128 kB]
+#5 1.247 Get:6 http://security.ubuntu.com/ubuntu focal-security/universe amd64 Packages [1308 kB]
+#5 1.318 Get:7 http://archive.ubuntu.com/ubuntu focal-backports InRelease [128 kB]
+#5 1.432 Get:8 http://archive.ubuntu.com/ubuntu focal/restricted amd64 Packages [33.4 kB]
+#5 1.440 Get:9 http://archive.ubuntu.com/ubuntu focal/universe amd64 Packages [11.3 MB]
+#5 1.659 Get:10 http://security.ubuntu.com/ubuntu focal-security/restricted amd64 Packages [4801 kB]
+#5 2.427 Get:11 http://security.ubuntu.com/ubuntu focal-security/main amd64 Packages [4432 kB]
+#5 2.729 Get:12 http://security.ubuntu.com/ubuntu focal-security/multiverse amd64 Packages [33.1 kB]
+#5 2.856 Get:13 http://archive.ubuntu.com/ubuntu focal/main amd64 Packages [1275 kB]
+#5 2.970 Get:14 http://archive.ubuntu.com/ubuntu focal/multiverse amd64 Packages [177 kB]
+#5 2.983 Get:15 http://archive.ubuntu.com/ubuntu focal-updates/multiverse amd64 Packages [36.8 kB]
+#5 2.984 Get:16 http://archive.ubuntu.com/ubuntu focal-updates/restricted amd64 Packages [4998 kB]
+#5 3.420 Get:17 http://archive.ubuntu.com/ubuntu focal-updates/universe amd64 Packages [1599 kB]
+#5 3.539 Get:18 http://archive.ubuntu.com/ubuntu focal-updates/main amd64 Packages [4919 kB]
+#5 3.913 Get:19 http://archive.ubuntu.com/ubuntu focal-backports/main amd64 Packages [55.2 kB]
+#5 3.914 Get:20 http://archive.ubuntu.com/ubuntu focal-backports/universe amd64 Packages [28.6 kB]
+#5 4.109 Fetched 36.8 MB in 4s (10.4 MB/s)
+#5 4.109 Reading package lists...
+#5 5.150 Reading package lists...
+#5 6.103 Building dependency tree...
+#5 6.337 Reading state information...
+#5 6.605 cmake is already the newest version (3.16.3-1ubuntu1.20.04.1).
+#5 6.605 cmake set to manually installed.
+#5 6.605 ros-noetic-catkin is already the newest version (0.8.12-1focal.20250426.001935).
+#5 6.605 ros-noetic-catkin set to manually installed.
+#5 6.605 The following additional packages will be installed:
+#5 6.605   binutils binutils-common binutils-x86-64-linux-gnu cpp cpp-9 dpkg-dev g++
+#5 6.605   g++-9 gcc gcc-9 gcc-9-base libasan5 libbinutils libcc1-0 libctf-nobfd0
+#5 6.605   libctf0 libgcc-9-dev libisl22 libmpc3 libmpfr6 libstdc++-9-dev make patch
+#5 6.605   xz-utils
+#5 6.607 Suggested packages:
+#5 6.607   binutils-doc cpp-doc gcc-9-locales debian-keyring g++-multilib
+#5 6.607   g++-9-multilib gcc-9-doc gcc-multilib manpages-dev libtool flex bison gdb
+#5 6.607   gcc-doc gcc-9-multilib libstdc++-9-doc make-doc ed diffutils-doc
+#5 6.607 Recommended packages:
+#5 6.607   fakeroot libalgorithm-merge-perl
+#5 6.757 The following NEW packages will be installed:
+#5 6.757   binutils binutils-common binutils-x86-64-linux-gnu build-essential cpp cpp-9
+#5 6.757   dpkg-dev g++ g++-9 gcc gcc-9 gcc-9-base libasan5 libbinutils libcc1-0
+#5 6.757   libctf-nobfd0 libctf0 libgcc-9-dev libisl22 libmpc3 libmpfr6 libstdc++-9-dev
+#5 6.757   make patch xz-utils
+#5 7.157 0 upgraded, 25 newly installed, 0 to remove and 15 not upgraded.
+#5 7.157 Need to get 35.4 MB of archives.
+#5 7.157 After this operation, 154 MB of additional disk space will be used.
+#5 7.157 Get:1 http://archive.ubuntu.com/ubuntu focal-updates/main amd64 xz-utils amd64 5.2.4-1ubuntu1.1 [82.6 kB]
+#5 7.832 Get:2 http://archive.ubuntu.com/ubuntu focal-updates/main amd64 binutils-common amd64 2.34-6ubuntu1.11 [208 kB]
+#5 8.157 Get:3 http://archive.ubuntu.com/ubuntu focal-updates/main amd64 libbinutils amd64 2.34-6ubuntu1.11 [475 kB]

@@ -7,15 +7,20 @@
 
 set -e
 
-# Initialize pyenv for the Python 3.12.3 environment
-export PYENV_ROOT="/root/.pyenv"
-export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init --path)"
-eval "$(pyenv init -)"
+# Use venv directly
+export PATH="/opt/venv/bin:$PATH"
+# Add ROS Python packages to PYTHONPATH for message definitions
+export PYTHONPATH="/opt/fastlivo/lib/python3/dist-packages:/opt/ros/noetic/lib/python3/dist-packages:${PYTHONPATH}"
 
 # Source ROS1 environment
 source /opt/ros/noetic/setup.bash
-source /root/catkin_ws/devel/setup.bash
+source /opt/fastlivo/setup.bash
+# Set catkin workspace path for message definitions
+export CATKIN_WS=/opt/fastlivo
+# CRITICAL: Add source directory to ROS_PACKAGE_PATH so rospack can find fast_livo
+export ROS_PACKAGE_PATH="/opt/fastlivo/src:$ROS_PACKAGE_PATH"
+# CRITICAL: Add ROS library path so executable can find core ROS libraries
+export LD_LIBRARY_PATH="/opt/ros/noetic/lib:/opt/fastlivo/lib:/usr/local/lib:$LD_LIBRARY_PATH"
 
 # Set ROS logging to debug level and output to console
 export ROSCONSOLE_CONFIG_FILE=""
@@ -25,9 +30,9 @@ export ROSCONSOLE_STDOUT_LINE_BUFFERED=1
 export ROSCONSOLE_MIN_SEVERITY=DEBUG
 
 # Directories
-FAST_LIVO_DIR="/root/catkin_ws/src/FAST-LIVO2"
+FAST_LIVO_DIR="/opt/fastlivo/src/FAST-LIVO2"
 PCD_DIR="${FAST_LIVO_DIR}/Log/PCD"
-PYTHON_CMD="${PYENV_ROOT}/shims/python"
+PYTHON_CMD="python"
 CONVERTER_SCRIPT="/root/ros2_to_ros1_converter.py"
 
 # Default output format
@@ -243,7 +248,7 @@ run_mapping_and_play_bag() {
 
     # Start FAST-LIVO2 in the background with output going to console
     echo "Launching FAST-LIVO2 with mapping_mid360.launch"
-    roslaunch fast_livo mapping_mid360.launch &
+    roslaunch /opt/fastlivo/src/FAST-LIVO2/launch/mapping_mid360.launch &
     MAPPING_PID=$!
     echo "FAST-LIVO2 launched with PID: $MAPPING_PID"
 

@@ -5,13 +5,14 @@ set -e
 
 # Source ROS1 environment
 source /opt/ros/noetic/setup.bash
-source /root/catkin_ws/devel/setup.bash
+source /opt/fastlivo/setup.bash
+# Set catkin workspace path for message definitions
+export CATKIN_WS=/opt/fastlivo
 
-# Initialize pyenv
-export PYENV_ROOT="/root/.pyenv"
-export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init --path)"
-eval "$(pyenv init -)"
+# Use venv directly
+export PATH="/opt/venv/bin:$PATH"
+# Add ROS Python packages to PYTHONPATH for message definitions
+export PYTHONPATH="/opt/fastlivo/lib/python3/dist-packages:/opt/ros/noetic/lib/python3/dist-packages:${PYTHONPATH}"
 
 # Check if we're running with custom S3 endpoint
 if [ "$1" == "--s3-endpoint" ] || [ "$1" == "-e" ]; then
@@ -83,7 +84,7 @@ if [ $# -ge 2 ] && { [[ "$1" == /* ]] || [[ "$1" == s3://* ]]; } && { [[ "$2" ==
         echo "Point cloud downsampling enabled: output to $DOWNSAMPLE_PATH with voxel size $DOWNSAMPLE_VOXEL_SIZE"
     fi
 
-    $PYENV_ROOT/shims/python /root/bag_processor.py "$1" "$2" --format "$FORMAT" $EXTRA_ARGS
+    python /root/bag_processor.py "$1" "$2" --format "$FORMAT" $EXTRA_ARGS
     exit 0
 fi
 

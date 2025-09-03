@@ -27,29 +27,21 @@ IMAGE_TAG="latest"
 IMAGE_NAME="${IMAGE_REPO}:${IMAGE_TAG}"
 export DOCKER_BUILDKIT=1                                          # faster builds
 
-#— 1. Update repo ---------------------------------------------
-echo "[INFO] Pulling latest changes…"
+#— 1. Update repo (skipped for cache efficiency) ------------
+#echo "[INFO] Pulling latest changes…"
 #git -C "$REPO_DIR" pull --ff-only
 
-#— 2. Build image ---------------------------------------------
-echo "[INFO] Building Docker image ${IMAGE_NAME}…"
-# remember every existing image for this repo
-mapfile -t OLD_IMAGE_IDS < <(docker images "${IMAGE_REPO}" --format '{{.ID}}' || true)
+#— 2. Build image (only if not exists) -----------------------
+if ! docker image inspect "${IMAGE_NAME}" >/dev/null 2>&1; then
+  echo "[INFO] Building Docker image ${IMAGE_NAME}…"
+  docker build -t "${IMAGE_NAME}" "${DOCKERFILE_DIR}"
+else
+  echo "[INFO] Using existing Docker image ${IMAGE_NAME}…"
+fi
 
-docker build -t "${IMAGE_NAME}" "${DOCKERFILE_DIR}"
-
-NEW_IMAGE_ID="$(docker images "${IMAGE_NAME}" --format '{{.ID}}' | head -n1)"
-echo "[INFO] New image ID: ${NEW_IMAGE_ID}"
-
-#— 3. Clean up old images & cache -----------------------------
-echo "[INFO] Removing obsolete images…"
-for IMG in "${OLD_IMAGE_IDS[@]}"; do
-  [[ "${IMG}" != "${NEW_IMAGE_ID}" ]] && docker rmi -f "${IMG}" 2>/dev/null || true
-done
-
-echo "[INFO] Pruning dangling layers and build cache…"
-docker image prune -f                                   # only dangling layers
-docker builder prune -af                                # all unused build cache
+#— 3. Skip cleanup to preserve cache -------------------------
+# echo "[INFO] Removing obsolete images…" 
+# echo "[INFO] Pruning dangling layers and build cache…"
 
 #— 4. Run SLAM -----------------------------------------------
 if [[ $# -lt 1 ]]; then
@@ -61,15 +53,38 @@ BAG_PATH="$(realpath "$1")"; shift                       # remaining args are pa
 BAG_DIR="$(dirname "${BAG_PATH}")"
 BAG_FILE="$(basename "${BAG_PATH}")"
 BAG_IN_CONTAINER="/data/${BAG_FILE}"
-OUTPUT_BASE_HOST="${BAG_DIR}/${BAG_FILE%.*}_pointcloud"
+OUTPUT_BASE_HOST="/home/slam/Desktop/point_clouds/${BAG_FILE%.*}_pointcloud"
 OUTPUT_IN_CONTAINER="/data/output_pointcloud"            # container writes here
 
 echo "[INFO] Running SLAM on ${BAG_PATH}…"
-docker run --rm \
+CONTAINER_NAME="slam_$(date +%s)"
+docker run --name "$CONTAINER_NAME" \
   -v "${BAG_DIR}:/data" \
+  -v "/home/slam/Desktop/point_clouds:/output" \
+  -v "${REPO_DIR}/wb_fast_livo2/camera_pinhole.yaml:/opt/fastlivo/src/FAST-LIVO2/config/camera_pinhole.yaml:ro" \
+  -v "${REPO_DIR}/wb_fast_livo2/mid360.yaml:/opt/fastlivo/src/FAST-LIVO2/config/mid360.yaml:ro" \
+  -v "${REPO_DIR}/wb_fast_livo2/mapping_mid360.launch:/opt/fastlivo/src/FAST-LIVO2/launch/mapping_mid360.launch:ro" \
   "${IMAGE_NAME}" \
-  "${BAG_IN_CONTAINER}" "${OUTPUT_IN_CONTAINER}" "$@"
+  "${BAG_IN_CONTAINER}" "/output/${BAG_FILE%.*}_pointcloud" "$@"
 
-echo "[INFO] SLAM finished. Generated files:"
+# Always try to extract PCD file regardless of container exit status  
+echo "[INFO] SLAM process completed. Extracting PCD file..."
+if docker ps -a --format "{{.Names}}" | grep -q "^$CONTAINER_NAME$"; then
+  echo "[INFO] Found container $CONTAINER_NAME, attempting to copy PCD file..."
+  if docker cp "$CONTAINER_NAME:/root/catkin_ws/src/FAST-LIVO2/Log/PCD/all_raw_points.pcd" "${OUTPUT_BASE_HOST}.pcd" 2>/dev/null; then
+    echo "[SUCCESS] PCD file extracted to ${OUTPUT_BASE_HOST}.pcd"
+    FILE_SIZE=$(stat -c%s "${OUTPUT_BASE_HOST}.pcd" 2>/dev/null || echo "0")
+    POINTS=$(grep -o "POINTS [0-9]*" "${OUTPUT_BASE_HOST}.pcd" 2>/dev/null | cut -d' ' -f2 || echo "unknown")
+    echo "  • File size: $(($FILE_SIZE / 1024 / 1024))MB"
+    echo "  • Point count: $POINTS points"
+  else
+    echo "[WARN] Could not copy PCD file - SLAM may have failed or file not generated"
+  fi
+  docker rm "$CONTAINER_NAME" >/dev/null 2>&1
+else
+  echo "[ERROR] Container $CONTAINER_NAME not found after execution"
+fi
+
+echo "[INFO] Generated files:"
 [[ -f "${OUTPUT_BASE_HOST}.pcd" ]] && echo "  • ${OUTPUT_BASE_HOST}.pcd"
 [[ -f "${OUTPUT_BASE_HOST}.ply" ]] && echo "  • ${OUTPUT_BASE_HOST}.ply"
